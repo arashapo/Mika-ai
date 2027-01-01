@@ -1,0 +1,45 @@
+name: Import Mika source
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/import-mika.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout destination repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Clone upstream Mika
+        run: git clone --depth 1 https://github.com/wangzan101/Mika.git "$RUNNER_TEMP/Mika"
+
+      - name: Copy complete Mika project to repository root
+        run: |
+          rsync -a --delete --exclude='.git' --exclude='.github/workflows/import-mika.yml' "$RUNNER_TEMP/Mika/" ./
+          find . -path './.git' -prune -o -type f -size +99M -print > "$RUNNER_TEMP/oversized.txt"
+          if [ -s "$RUNNER_TEMP/oversized.txt" ]; then
+            echo "Files exceed GitHub's 100 MB regular-file limit:"
+            cat "$RUNNER_TEMP/oversized.txt"
+            exit 1
+          fi
+
+      - name: Commit and push imported source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes detected."
+            exit 0
+          fi
+          git commit -m "Import upstream Mika Android project"
+          git push origin HEAD:main
