@@ -43,3 +43,5 @@ jobs:
           fi
           git commit -m "Import upstream Mika Android project"
           git push origin HEAD:main
+
+# Trigger import run
